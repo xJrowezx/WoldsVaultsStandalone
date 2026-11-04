@@ -196,16 +196,15 @@ public class VaultTridentItem extends TridentItem implements VaultGearItem, Dyea
                         if (j == 0) {
                             ThrownTrident throwntrident = new ThrownTrident(level, player, stack);
                             throwntrident.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0F, 2.5F + (float)j * 0.5F, 1.0F);
-                            if (player.getAbilities().instabuild) {
-                                throwntrident.pickup = AbstractArrow.Pickup.CREATIVE_ONLY;
-                            }
+                            throwntrident.pickup = AbstractArrow.Pickup.DISALLOWED;
 
                             level.addFreshEntity(throwntrident);
                             level.playSound((Player)null, throwntrident, SoundEvents.TRIDENT_THROW, SoundSource.PLAYERS, 1.0F, 1.0F);
-                            if (!player.getAbilities().instabuild) {
-                                player.getInventory().removeItem(stack);
-                            }
                         }
+                    }
+
+                    if (j == 0) {
+                        VaultRangItem.startThrowCooldown(player, VaultRangItem.getThrowCooldownTicks(player, stack, entity.getUsedItemHand()));
                     }
 
                     player.awardStat(Stats.ITEM_USED.get(this));
@@ -247,6 +246,11 @@ public class VaultTridentItem extends TridentItem implements VaultGearItem, Dyea
     /*     */
     /*     */
     /*     */   public InteractionResultHolder<ItemStack> use(Level world, Player player, InteractionHand hand) {
+        ItemStack heldStack = player.getItemInHand(hand);
+        int riptide = VaultGearData.read(heldStack).get(xyz.iwolfking.woldsvaults.init.ModGearAttributes.TRIDENT_RIPTIDE, VaultGearAttributeTypeMerger.intSum());
+        if (riptide == 0 && !VaultRangItem.isThrowReady(player)) {
+            return InteractionResultHolder.fail(heldStack);
+        }
         /* 143 */     return VaultGearHelper.rightClick(world, player, hand, super.use(world, player, hand));
         /*     */   }
     /*     */

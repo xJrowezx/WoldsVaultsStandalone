@@ -39,11 +39,13 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import xyz.iwolfking.woldsvaults.items.gear.VaultTridentItem;
 
 @Mixin(ThrownTrident.class)
 public abstract class MixinThrownTrident extends AbstractArrow {
     private static final int SMITE_DELAY_TICKS = 3;
+    private static final int THROWN_COPY_GROUND_TICKS = 20;
 
     @Shadow public int clientSideReturnTridentTickCount;
     @Shadow private ItemStack tridentItem;
@@ -86,6 +88,12 @@ public abstract class MixinThrownTrident extends AbstractArrow {
         Entity entity = this.getOwner();
 
         int i = data.get(xyz.iwolfking.woldsvaults.init.ModGearAttributes.TRIDENT_LOYALTY, VaultGearAttributeTypeMerger.intSum());
+        if (!this.level.isClientSide && this.pickup == Pickup.DISALLOWED && this.inGroundTime > THROWN_COPY_GROUND_TICKS && (i == 0 || entity == null)) {
+            this.discard();
+            ci.cancel();
+            return;
+        }
+
         if (entity != null && i > 0 && (this.dealtDamage || this.isNoPhysics()) ) {
             if (!this.isAcceptibleReturnOwner()) {
                 if (!this.level.isClientSide && this.pickup == Pickup.ALLOWED) {
@@ -113,6 +121,14 @@ public abstract class MixinThrownTrident extends AbstractArrow {
 
         super.tick();
         ci.cancel();
+    }
+
+    /** The real trident never left the player, so a copy that comes back must not put a second one in their inventory. */
+    @Inject(method = "tryPickup", at = @At("HEAD"), cancellable = true)
+    private void removeThrownCopyWithoutItem(Player player, CallbackInfoReturnable<Boolean> cir) {
+        if (this.tridentItem.getItem() instanceof VaultTridentItem && this.pickup == Pickup.DISALLOWED) {
+            cir.setReturnValue(true);
+        }
     }
 
     @Inject(method = "onHitEntity", at = @At("HEAD"), cancellable = true, remap = true)

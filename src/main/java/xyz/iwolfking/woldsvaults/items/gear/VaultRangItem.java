@@ -173,7 +173,7 @@ public class VaultRangItem extends BasicItem implements VaultGearItem, DyeableLe
      * Throws are gated here instead of with ItemCooldowns: the_vault's attribute snapshot skips gear whose item is on
      * cooldown, so a vanilla cooldown would strip the rang's stats from its own thrown hits.
      */
-    private static boolean isThrowReady(Player player) {
+    static boolean isThrowReady(Player player) {
         CompoundTag data = player.getPersistentData();
         if (!data.contains(TAG_LAST_THROW_TIME)) {
             return true;
@@ -183,14 +183,14 @@ public class VaultRangItem extends BasicItem implements VaultGearItem, DyeableLe
         return elapsedTicks < 0 || elapsedTicks >= data.getInt(TAG_THROW_COOLDOWN_TICKS);
     }
 
-    private static void startThrowCooldown(Player player, int cooldownTicks) {
+    static void startThrowCooldown(Player player, int cooldownTicks) {
         CompoundTag data = player.getPersistentData();
         data.putLong(TAG_LAST_THROW_TIME, player.level.getGameTime());
         data.putInt(TAG_THROW_COOLDOWN_TICKS, cooldownTicks);
     }
 
     /** One throw per full swing at the thrower's attack speed with this rang, like a melee weapon. */
-    private static int getThrowCooldownTicks(Player player, ItemStack stack, InteractionHand hand) {
+    static int getThrowCooldownTicks(Player player, ItemStack stack, InteractionHand hand) {
         if (hand == InteractionHand.MAIN_HAND) {
             return attackSpeedToTicks(player.getAttributeValue(Attributes.ATTACK_SPEED));
         }
