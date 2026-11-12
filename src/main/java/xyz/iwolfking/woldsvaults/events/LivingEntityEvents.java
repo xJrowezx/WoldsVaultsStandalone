@@ -42,6 +42,7 @@ import xyz.iwolfking.woldsvaults.init.ModEffects;
 import xyz.iwolfking.woldsvaults.init.ModGearAttributes;
 import xyz.iwolfking.woldsvaults.items.gear.VaultLootSackItem;
 import xyz.iwolfking.woldsvaults.items.gear.VaultPlushieItem;
+import xyz.iwolfking.woldsvaults.util.VaultMightCompat;
 import xyz.iwolfking.woldsvaults.util.WoldEventHelper;
 import xyz.iwolfking.woldsvaults.util.WoldEventUtils;
 
@@ -85,12 +86,12 @@ public class LivingEntityEvents {
                 event.getEntityLiving().addEffect(new MobEffectInstance(ModEffects.REAVING, Integer.MAX_VALUE, 0));
                 event.getEntityLiving().addEffect(new MobEffectInstance(iskallia.vault.init.ModEffects.NO_AI, 20, 0));
 
+                float reaving = data.get(ModGearAttributes.REAVING_DAMAGE, VaultGearAttributeTypeMerger.floatSum());
                 if(ChampionLogic.isChampion(event.getEntityLiving()) || event.getEntityLiving() instanceof VaultBoss) {
-                    event.setAmount(event.getAmount() + (event.getEntityLiving().getMaxHealth() * (data.get(ModGearAttributes.REAVING_DAMAGE, VaultGearAttributeTypeMerger.floatSum()) * 0.5F)));
+                    reaving *= 0.5F;
                 }
-                else {
-                    event.setAmount(event.getAmount() + (event.getEntityLiving().getMaxHealth() * data.get(ModGearAttributes.REAVING_DAMAGE, VaultGearAttributeTypeMerger.floatSum())));
-                }
+                float reavingDamage = event.getEntityLiving().getMaxHealth() * reaving;
+                event.setAmount(event.getAmount() + VaultMightCompat.withoutMight(event.getSource(), event.getEntityLiving(), reavingDamage));
 
                 if(ANCHOR_SLAM_SOUND == null) {
                     player.getLevel().playSound(null, event.getEntity(), ALTERNATIVE_SOUND, SoundSource.PLAYERS, 1.0F, 1.0F);
@@ -115,7 +116,8 @@ public class LivingEntityEvents {
         if(event.getSource().getEntity() instanceof Player player && player.getMainHandItem().getItem() instanceof VaultGearItem) {
             VaultGearData data = VaultGearData.read(player.getMainHandItem().copy());
             if(data != null && data.hasAttribute(ModGearAttributes.EXECUTION_DAMAGE)) {
-                event.setAmount(event.getAmount() + ((event.getEntityLiving().getMaxHealth() - event.getEntityLiving().getHealth()) * data.get(ModGearAttributes.EXECUTION_DAMAGE, VaultGearAttributeTypeMerger.floatSum())));
+                float executionDamage = (event.getEntityLiving().getMaxHealth() - event.getEntityLiving().getHealth()) * data.get(ModGearAttributes.EXECUTION_DAMAGE, VaultGearAttributeTypeMerger.floatSum());
+                event.setAmount(event.getAmount() + VaultMightCompat.withoutMight(event.getSource(), event.getEntityLiving(), executionDamage));
             }
         }
     }
@@ -296,29 +298,23 @@ public class LivingEntityEvents {
                     echoingChance = (float) Math.sqrt(echoingChance);
 
                 if(player.level.random.nextFloat() <= echoingChance) {
-                    EchoingPotionEffect newEffect = (EchoingPotionEffect) ModEffects.ECHOING;
+                    DamageSource echoedSource = event.getSource();
+                    float echoedDamage = event.getAmount();
 
-                    if (WoldActiveFlags.IS_ECHOING_ATTACKING.isSet() && event.getEntityLiving().hasEffect(ModEffects.ECHOING)) {
-                        newEffect = (EchoingPotionEffect) event.getEntityLiving().getEffect(ModEffects.ECHOING).getEffect();
-
-                    }
-                    else {
-                        newEffect.setDamage(event.getAmount());
-                        newEffect.setAttacker(player);
-                        newEffect.setSource(event.getSource());
+                    if (WoldActiveFlags.IS_ECHOING_ATTACKING.isSet()
+                            && event.getEntityLiving().getEffect(ModEffects.ECHOING) instanceof EchoingPotionEffect.EchoInstance current) {
+                        echoedSource = current.getSource();
+                        echoedDamage = current.getDamage();
                     }
 
-                    float damage = newEffect.getDamage() * 0.667f; //HAHAHA 6-7 FUNNY
+                    float damage = echoedDamage * 0.667f; //HAHAHA 6-7 FUNNY
 
                     if(echoingDamage != 0)
                         damage *= 1 + appliedBonus;
 
                     if(damage > 1.0f) {
-                        newEffect.setDamage(damage);
                         int duration = EffectDurationHelper.adjustEffectDurationFloor(player, 1) * 10;
-                        event.getEntityLiving().addEffect(new MobEffectInstance(newEffect, duration, 0));
-
-
+                        event.getEntityLiving().addEffect(new EchoingPotionEffect.EchoInstance(ModEffects.ECHOING, duration, echoedSource, damage));
                     }
                 }
             }
