@@ -6,7 +6,8 @@ import net.minecraft.world.entity.LivingEntity;
 
 /**
  * Damage sized as a share of the target's health is cut on bosses, or a boss bar melts in seconds. A boss is anything
- * that implements {@link VaultBoss} (every the_vault boss does) plus the Vessel, which does not.
+ * that implements {@link VaultBoss} (every the_vault boss does) plus the Vessel, which does not. On a boss the Execution
+ * bonus is also never more than the hit it rides on, so it scales with the player's gear and not the boss's health bar.
  */
 public final class BossShareDamage {
 

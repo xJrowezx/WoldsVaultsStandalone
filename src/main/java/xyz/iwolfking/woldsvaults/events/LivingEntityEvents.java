@@ -119,7 +119,9 @@ public class LivingEntityEvents {
             if(data != null && data.hasAttribute(ModGearAttributes.EXECUTION_DAMAGE)) {
                 float executionDamage = (event.getEntityLiving().getMaxHealth() - event.getEntityLiving().getHealth()) * data.get(ModGearAttributes.EXECUTION_DAMAGE, VaultGearAttributeTypeMerger.floatSum());
                 if(BossShareDamage.isBoss(event.getEntityLiving())) {
-                    executionDamage *= BossShareDamage.EXECUTION_SHARE;
+                    // A boss's missing health is huge, so the bonus snowballs: it is at most the hit itself and grows with Might like it.
+                    event.setAmount(event.getAmount() + Math.min(executionDamage * BossShareDamage.EXECUTION_SHARE, event.getAmount()));
+                    return;
                 }
                 event.setAmount(event.getAmount() + VaultMightCompat.withoutMight(event.getSource(), event.getEntityLiving(), executionDamage));
             }
