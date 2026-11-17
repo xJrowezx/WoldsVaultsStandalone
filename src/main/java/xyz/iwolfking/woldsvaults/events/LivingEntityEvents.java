@@ -42,6 +42,7 @@ import xyz.iwolfking.woldsvaults.init.ModEffects;
 import xyz.iwolfking.woldsvaults.init.ModGearAttributes;
 import xyz.iwolfking.woldsvaults.items.gear.VaultLootSackItem;
 import xyz.iwolfking.woldsvaults.items.gear.VaultPlushieItem;
+import xyz.iwolfking.woldsvaults.util.BossShareDamage;
 import xyz.iwolfking.woldsvaults.util.VaultMightCompat;
 import xyz.iwolfking.woldsvaults.util.WoldEventHelper;
 import xyz.iwolfking.woldsvaults.util.WoldEventUtils;
@@ -117,6 +118,9 @@ public class LivingEntityEvents {
             VaultGearData data = VaultGearData.read(player.getMainHandItem().copy());
             if(data != null && data.hasAttribute(ModGearAttributes.EXECUTION_DAMAGE)) {
                 float executionDamage = (event.getEntityLiving().getMaxHealth() - event.getEntityLiving().getHealth()) * data.get(ModGearAttributes.EXECUTION_DAMAGE, VaultGearAttributeTypeMerger.floatSum());
+                if(BossShareDamage.isBoss(event.getEntityLiving())) {
+                    executionDamage *= BossShareDamage.EXECUTION_SHARE;
+                }
                 event.setAmount(event.getAmount() + VaultMightCompat.withoutMight(event.getSource(), event.getEntityLiving(), executionDamage));
             }
         }

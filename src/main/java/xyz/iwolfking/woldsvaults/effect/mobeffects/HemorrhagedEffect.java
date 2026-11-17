@@ -15,6 +15,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import xyz.iwolfking.woldsvaults.init.ModEffects;
 import xyz.iwolfking.woldsvaults.init.ModParticles;
+import xyz.iwolfking.woldsvaults.util.BossShareDamage;
 
 import java.util.UUID;
 
@@ -27,6 +28,8 @@ public class HemorrhagedEffect extends MobEffect {
 
     public static final int BASE_INTERVAL = 25;
     public static final int STACK_INTERVAL_DECREASE = 5;
+
+    private static final float SHARE_PER_PULSE = 0.01F;
 
     public HemorrhagedEffect(MobEffectCategory category, int color, ResourceLocation id) {
         super(category, color);
@@ -47,7 +50,7 @@ public class HemorrhagedEffect extends MobEffect {
         if (instance instanceof HemorrhagedInstance casted && entity.level.getPlayerByUUID(casted.source) instanceof ServerPlayer source) {
             if (dealsDamage(instance.getDuration(), amplifier)) {
                 ActiveFlags.IS_AOE_ATTACKING.runIfNotSet(() -> {
-                    float damage = entity.getMaxHealth() * .01F;
+                    float damage = entity.getMaxHealth() * (BossShareDamage.isBoss(entity) ? BossShareDamage.HEMORRHAGE_PULSE_SHARE : SHARE_PER_PULSE);
                     Vec3 movement = entity.getDeltaMovement();
                     int invulnerableTime = entity.invulnerableTime;
                     entity.invulnerableTime = 0;
