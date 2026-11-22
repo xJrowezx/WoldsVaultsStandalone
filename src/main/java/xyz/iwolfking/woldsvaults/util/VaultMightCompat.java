@@ -20,8 +20,11 @@ import java.lang.invoke.MethodType;
 public final class VaultMightCompat {
 
     private static final Logger LOGGER = LogUtils.getLogger();
+    private static final MethodType PART_TYPE = MethodType.methodType(float.class, DamageSource.class, LivingEntity.class, float.class);
     @Nullable
-    private static final MethodHandle WITHOUT_MIGHT = findWithoutMight();
+    private static final MethodHandle WITHOUT_MIGHT = findHook("withoutMight", "reaving and execution damage are added as they are");
+    @Nullable
+    private static final MethodHandle AS_MAGIC_PART = findHook("asMagicPart", "Ability Power parts of melee hits keep Might");
 
     private VaultMightCompat() {
     }
@@ -35,14 +38,23 @@ public final class VaultMightCompat {
         }
     }
 
+    /** An Ability Power part added to a melee hit, rescaled so it carries the player's Magic instead of Might. */
+    public static float asMagicPart(DamageSource source, LivingEntity victim, float abilityPowerPart) {
+        if (AS_MAGIC_PART == null) return abilityPowerPart;
+        try {
+            return (float) AS_MAGIC_PART.invokeExact(source, victim, abilityPowerPart);
+        } catch (Throwable failure) {
+            return abilityPowerPart;
+        }
+    }
+
     @Nullable
-    private static MethodHandle findWithoutMight() {
+    private static MethodHandle findHook(String name, String fallbackNote) {
         try {
             Class<?> handler = Class.forName("iskallia.vault.gear.power.might.MightDamageHandler");
-            MethodType type = MethodType.methodType(float.class, DamageSource.class, LivingEntity.class, float.class);
-            return MethodHandles.publicLookup().findStatic(handler, "withoutMight", type);
+            return MethodHandles.publicLookup().findStatic(handler, name, PART_TYPE);
         } catch (ReflectiveOperationException | LinkageError missing) {
-            LOGGER.info("the_vault has no Might hook; reaving and execution damage are added as they are");
+            LOGGER.info("the_vault has no {} hook; {}", name, fallbackNote);
             return null;
         }
     }

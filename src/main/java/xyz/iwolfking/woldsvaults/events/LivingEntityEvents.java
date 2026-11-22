@@ -146,7 +146,7 @@ public class LivingEntityEvents {
             }
 
             float abilityPower = WoldAttributeHelper.getAdditionalAbilityPower(player);
-            event.setAmount(event.getAmount() + (abilityPower * apScalingPercent));
+            event.setAmount(event.getAmount() + VaultMightCompat.asMagicPart(event.getSource(), event.getEntityLiving(), abilityPower * apScalingPercent));
         }
     }
 
