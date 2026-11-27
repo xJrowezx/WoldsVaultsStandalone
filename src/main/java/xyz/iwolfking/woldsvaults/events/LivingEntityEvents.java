@@ -207,7 +207,9 @@ public class LivingEntityEvents {
                     ItemStack offHand = event.getEntityLiving().getOffhandItem();
                     if (!ServerVaults.get(world).isEmpty() || !(offHand.getItem() instanceof VaultGearItem)) {
                         if (offHand.getItem() instanceof VaultPlushieItem) {
-                            int damage = (int) CommonEvents.PLAYER_STAT.invoke(PlayerStat.DURABILITY_DAMAGE, player, Math.max(1.0F, event.getAmount() / 6.0F)).getValue();
+                            // Same rule as armor and the other offhands in vaults: a hit wears the plushie by at most 5, whatever its size.
+                            float wear = Math.min(5.0F, Math.max(1.0F, event.getAmount() / 6.0F));
+                            int damage = (int) CommonEvents.PLAYER_STAT.invoke(PlayerStat.DURABILITY_DAMAGE, player, wear).getValue();
                             if (damage <= 1) {
                                 damage = 1;
                             }
