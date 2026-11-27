@@ -148,45 +148,36 @@ public class LayoutModificationItem extends Item implements VaultLevelItem, Data
     }
 
     private ItemStack createStackFromLevel(int level, ItemStack stack) {
-        if(stack.getTag() == null) {
+        CompoundTag nbt = stack.getOrCreateTag();
+        if(nbt.contains("layout")) {
             return stack;
         }
-        else {
-            CompoundTag nbt = stack.getOrCreateTag();
-            if(nbt.contains("layout")) {
-                return stack;
-            }
-            else {
-                Optional<CrystalLayout> layout = getRandomEtchedLayout(level, JavaRandom.ofNanoTime());
 
-                if(layout.isEmpty()) {
-                    return stack;
+        Optional<CrystalLayout> layout = getRandomEtchedLayout(level, JavaRandom.ofNanoTime());
+        if(layout.isEmpty()) {
+            return stack;
+        }
+
+        String type = getLayoutType(layout.get());
+        if(type == null) {
+            return stack;
+        }
+
+        nbt.putString("layout", type);
+        nbt.putInt("tunnel", 1);
+        switch (type) {
+            case "polygon" -> {
+                int i = ((ClassicPolygonCrystalLayoutAccessor) layout.get()).getVertices()[1];
+                if(i == 0) {
+                    i = ((ClassicPolygonCrystalLayoutAccessor) layout.get()).getVertices()[3];
                 }
-
-                String type = getLayoutType(layout.get());
-
-                if(type != null) {
-                    nbt.putString("layout", type);
-                    nbt.putInt("tunnel", 1);
-                    switch (type) {
-                        case "polygon" -> {
-                            int i = ((ClassicPolygonCrystalLayoutAccessor) layout.get()).getVertices()[1];
-                            if(i == 0) {
-                                i = ((ClassicPolygonCrystalLayoutAccessor) layout.get()).getVertices()[3];
-                            }
-                            nbt.putInt("value", i);
-                        }
-                        case "circle" ->
-                                nbt.putInt("value", ((ClassicCircleCrystalLayoutAccessor) layout.get()).getRadius());
-                        case "spiral" ->
-                                nbt.putInt("value", ((ClassicSpiralCrystalLayoutAccessor) layout.get()).getHalfLength());
-                        default -> nbt.putInt("value", 0);
-                    }
-
-                    stack.setTag(nbt);
-                    return stack;
-                }
+                nbt.putInt("value", i);
             }
+            case "circle" ->
+                    nbt.putInt("value", ((ClassicCircleCrystalLayoutAccessor) layout.get()).getRadius());
+            case "spiral" ->
+                    nbt.putInt("value", ((ClassicSpiralCrystalLayoutAccessor) layout.get()).getHalfLength());
+            default -> nbt.putInt("value", 0);
         }
         return stack;
     }
